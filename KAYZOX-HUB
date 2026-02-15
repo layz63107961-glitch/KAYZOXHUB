@@ -1,0 +1,181 @@
+-- KAYZOX HUB
+-- Interface GUI Lua avec Speed, Fly et Auto Grabber
+
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+local Window = Library.CreateLib("KAYZOX HUB", "DarkTheme")
+
+-- Variables
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+-- Variables de contrôle
+local speedValue = 16
+local flyEnabled = false
+local autoGrabberEnabled = false
+local flyConnection
+local autoGrabberConnection
+
+-- Tab Principal
+local MainTab = Window:NewTab("Main")
+local MainSection = MainTab:NewSection("KAYZOX HUB - Fonctionnalités")
+
+-- ========== SPEED SLIDER ==========
+MainSection:NewSlider("Speed", "Réglez votre vitesse de marche (16-200)", 200, 16, function(value)
+    speedValue = value
+    if humanoid then
+        humanoid.WalkSpeed = value
+    end
+end)
+
+MainSection:NewLabel("Vitesse par défaut: 16")
+
+-- ========== FLY TOGGLE ==========
+MainSection:NewToggle("Fly", "Active/Désactive le mode vol", function(state)
+    flyEnabled = state
+    
+    if flyEnabled then
+        -- Activer le Fly
+        local bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.Name = "KayzoxFly"
+        bodyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+        bodyVelocity.Parent = humanoidRootPart
+        
+        local bodyGyro = Instance.new("BodyGyro")
+        bodyGyro.Name = "KayzoxGyro"
+        bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+        bodyGyro.P = 9e4
+        bodyGyro.CFrame = humanoidRootPart.CFrame
+        bodyGyro.Parent = humanoidRootPart
+        
+        flyConnection = game:GetService("RunService").RenderStepped:Connect(function()
+            if not flyEnabled then return end
+            
+            local camera = workspace.CurrentCamera
+            local moveDirection = Vector3.new(0, 0, 0)
+            local keys = game:GetService("UserInputService")
+            
+            -- Contrôles de vol
+            if keys:IsKeyDown(Enum.KeyCode.W) then
+                moveDirection = moveDirection + (camera.CFrame.LookVector)
+            end
+            if keys:IsKeyDown(Enum.KeyCode.S) then
+                moveDirection = moveDirection - (camera.CFrame.LookVector)
+            end
+            if keys:IsKeyDown(Enum.KeyCode.A) then
+                moveDirection = moveDirection - (camera.CFrame.RightVector)
+            end
+            if keys:IsKeyDown(Enum.KeyCode.D) then
+                moveDirection = moveDirection + (camera.CFrame.RightVector)
+            end
+            if keys:IsKeyDown(Enum.KeyCode.Space) then
+                moveDirection = moveDirection + Vector3.new(0, 1, 0)
+            end
+            if keys:IsKeyDown(Enum.KeyCode.LeftShift) then
+                moveDirection = moveDirection - Vector3.new(0, 1, 0)
+            end
+            
+            if moveDirection.Magnitude > 0 then
+                moveDirection = moveDirection.Unit
+            end
+            
+            bodyVelocity.Velocity = moveDirection * speedValue
+            bodyGyro.CFrame = camera.CFrame
+        end)
+        
+        print("✈️ Fly activé! Utilisez WASD + Space/Shift pour voler")
+    else
+        -- Désactiver le Fly
+        if flyConnection then
+            flyConnection:Disconnect()
+        end
+        
+        if humanoidRootPart:FindFirstChild("KayzoxFly") then
+            humanoidRootPart.KayzoxFly:Destroy()
+        end
+        if humanoidRootPart:FindFirstChild("KayzoxGyro") then
+            humanoidRootPart.KayzoxGyro:Destroy()
+        end
+        
+        print("🚶 Fly désactivé")
+    end
+end)
+
+-- ========== AUTO GRABBER ==========
+MainSection:NewToggle("Auto Grabber", "Récupère automatiquement les items Brainrot", function(state)
+    autoGrabberEnabled = state
+    
+    if autoGrabberEnabled then
+        print("🤖 Auto Grabber activé!")
+        
+        autoGrabberConnection = game:GetService("RunService").Heartbeat:Connect(function()
+            if not autoGrabberEnabled then return end
+            
+            -- Recherche des items "Brainrot" ou autres collectibles dans le workspace
+            for _, item in pairs(workspace:GetDescendants()) do
+                if item:IsA("BasePart") and item.Name:lower():find("brainrot") or 
+                   item:IsA("Model") and item.Name:lower():find("brainrot") or
+                   item:IsA("BasePart") and item:FindFirstChild("ProximityPrompt") then
+                    
+                    -- Téléportation vers l'item
+                    if item:IsA("BasePart") then
+                        humanoidRootPart.CFrame = item.CFrame
+                    elseif item:IsA("Model") and item.PrimaryPart then
+                        humanoidRootPart.CFrame = item.PrimaryPart.CFrame
+                    end
+                    
+                    -- Si l'item a un ProximityPrompt, l'activer
+                    local prompt = item:FindFirstChildOfClass("ProximityPrompt")
+                    if prompt then
+                        fireproximityprompt(prompt)
+                    end
+                    
+                    wait(0.1)
+                end
+            end
+        end)
+    else
+        if autoGrabberConnection then
+            autoGrabberConnection:Disconnect()
+        end
+        print("⏹️ Auto Grabber désactivé")
+    end
+end)
+
+-- ========== INFOS ==========
+local InfoSection = MainTab:NewSection("Informations")
+InfoSection:NewLabel("Script créé pour KAYZOX HUB")
+InfoSection:NewLabel("Version: 1.0")
+
+-- ========== BOUTON DE FERMETURE ==========
+MainSection:NewButton("Fermer l'interface", "Ferme le GUI", function()
+    game:GetService("CoreGui"):FindFirstChild("KAYZOX HUB"):Destroy()
+    
+    -- Nettoyage
+    if flyConnection then flyConnection:Disconnect() end
+    if autoGrabberConnection then autoGrabberConnection:Disconnect() end
+    if humanoidRootPart:FindFirstChild("KayzoxFly") then
+        humanoidRootPart.KayzoxFly:Destroy()
+    end
+    if humanoidRootPart:FindFirstChild("KayzoxGyro") then
+        humanoidRootPart.KayzoxGyro:Destroy()
+    end
+    
+    print("👋 KAYZOX HUB fermé")
+end)
+
+-- Gestion de la réapparition du personnage
+player.CharacterAdded:Connect(function(newCharacter)
+    character = newCharacter
+    humanoid = newCharacter:WaitForChild("Humanoid")
+    humanoidRootPart = newCharacter:WaitForChild("HumanoidRootPart")
+    
+    -- Réappliquer la vitesse
+    wait(0.5)
+    humanoid.WalkSpeed = speedValue
+end)
+
+print("✅ KAYZOX HUB chargé avec succès!")
+print("📊 Fonctionnalités: Speed Slider, Fly, Auto Grabber")
