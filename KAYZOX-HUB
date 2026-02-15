@@ -1,10 +1,7 @@
--- KAYZOX HUB
--- Interface GUI Lua avec Speed, Fly et Auto Grabber
+-- KAYZOX HUB (KH)
+-- Interface GUI style Nameless Hub
 
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
-local Window = Library.CreateLib("KAYZOX HUB", "DarkTheme")
-
--- Variables
+-- Variables globales
 local player = game.Players.LocalPlayer
 local character = player.Character or player.CharacterAdded:Wait()
 local humanoid = character:WaitForChild("Humanoid")
@@ -12,127 +9,366 @@ local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
 
 -- Variables de contrôle
 local speedValue = 16
-local flyEnabled = false
+local jumpBoostEnabled = false
 local autoGrabberEnabled = false
-local flyConnection
 local autoGrabberConnection
+local guiVisible = false
 
--- Tab Principal
-local MainTab = Window:NewTab("Main")
-local MainSection = MainTab:NewSection("KAYZOX HUB - Fonctionnalités")
+-- Création du ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "KayzoxHub"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = game:GetService("CoreGui")
+
+-- ========== BOUTON KH (Toggle Interface) ==========
+local khButton = Instance.new("ImageButton")
+khButton.Name = "KHButton"
+khButton.Size = UDim2.new(0, 60, 0, 60)
+khButton.Position = UDim2.new(0, 20, 0.5, -30)
+khButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+khButton.BorderSizePixel = 0
+khButton.Parent = screenGui
+
+-- Coins arrondis pour le bouton
+local buttonCorner = Instance.new("UICorner")
+buttonCorner.CornerRadius = UDim.new(0, 12)
+buttonCorner.Parent = khButton
+
+-- Gradient rose/rouge pour le bouton
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 50, 100)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 30, 60))
+}
+gradient.Rotation = 45
+gradient.Parent = khButton
+
+-- Texte KH
+local khText = Instance.new("TextLabel")
+khText.Size = UDim2.new(1, 0, 1, 0)
+khText.BackgroundTransparency = 1
+khText.Text = "KH"
+khText.TextColor3 = Color3.fromRGB(255, 255, 255)
+khText.TextSize = 24
+khText.Font = Enum.Font.GothamBold
+khText.Parent = khButton
+
+-- ========== FRAME PRINCIPALE ==========
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 350, 0, 400)
+mainFrame.Position = UDim2.new(0.5, -175, 0.5, -200)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = false
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 15)
+mainCorner.Parent = mainFrame
+
+-- Ombre
+local shadow = Instance.new("ImageLabel")
+shadow.Name = "Shadow"
+shadow.Size = UDim2.new(1, 30, 1, 30)
+shadow.Position = UDim2.new(0, -15, 0, -15)
+shadow.BackgroundTransparency = 1
+shadow.Image = "rbxasset://textures/ui/GuiImagePlaceholder.png"
+shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+shadow.ImageTransparency = 0.5
+shadow.ZIndex = 0
+shadow.Parent = mainFrame
+
+-- ========== HEADER ==========
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 50)
+header.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+header.BorderSizePixel = 0
+header.Parent = mainFrame
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 15)
+headerCorner.Parent = header
+
+local headerFix = Instance.new("Frame")
+headerFix.Size = UDim2.new(1, 0, 0, 25)
+headerFix.Position = UDim2.new(0, 0, 1, -25)
+headerFix.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+headerFix.BorderSizePixel = 0
+headerFix.Parent = header
+
+-- Titre
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -40, 1, 0)
+title.Position = UDim2.new(0, 20, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "Kayzox Hub"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 20
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+-- Bouton fermer
+local closeButton = Instance.new("TextButton")
+closeButton.Size = UDim2.new(0, 30, 0, 30)
+closeButton.Position = UDim2.new(1, -40, 0, 10)
+closeButton.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+closeButton.Text = "✕"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.TextSize = 18
+closeButton.Font = Enum.Font.GothamBold
+closeButton.Parent = header
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.Parent = closeButton
+
+-- ========== MENU LATÉRAL ==========
+local sidebar = Instance.new("Frame")
+sidebar.Name = "Sidebar"
+sidebar.Size = UDim2.new(0, 100, 1, -50)
+sidebar.Position = UDim2.new(0, 0, 0, 50)
+sidebar.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+sidebar.BorderSizePixel = 0
+sidebar.Parent = mainFrame
+
+-- Bouton Main
+local mainButton = Instance.new("TextButton")
+mainButton.Size = UDim2.new(1, 0, 0, 40)
+mainButton.Position = UDim2.new(0, 0, 0, 10)
+mainButton.BackgroundColor3 = Color3.fromRGB(100, 50, 150)
+mainButton.Text = "Main"
+mainButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+mainButton.TextSize = 16
+mainButton.Font = Enum.Font.GothamBold
+mainButton.Parent = sidebar
+
+local mainButtonCorner = Instance.new("UICorner")
+mainButtonCorner.CornerRadius = UDim.new(0, 8)
+mainButtonCorner.Parent = mainButton
+
+-- ========== CONTENU PRINCIPAL ==========
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Size = UDim2.new(1, -120, 1, -70)
+content.Position = UDim2.new(0, 110, 0, 60)
+content.BackgroundTransparency = 1
+content.Parent = mainFrame
+
+-- Fonction pour créer un toggle moderne
+local function createToggle(name, description, position, callback)
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Size = UDim2.new(1, 0, 0, 60)
+    toggleFrame.Position = position
+    toggleFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+    toggleFrame.BorderSizePixel = 0
+    toggleFrame.Parent = content
+    
+    local toggleCorner = Instance.new("UICorner")
+    toggleCorner.CornerRadius = UDim.new(0, 10)
+    toggleCorner.Parent = toggleFrame
+    
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -80, 0, 20)
+    label.Position = UDim2.new(0, 15, 0, 10)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextSize = 16
+    label.Font = Enum.Font.GothamBold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = toggleFrame
+    
+    local desc = Instance.new("TextLabel")
+    desc.Size = UDim2.new(1, -80, 0, 15)
+    desc.Position = UDim2.new(0, 15, 0, 32)
+    desc.BackgroundTransparency = 1
+    desc.Text = description
+    desc.TextColor3 = Color3.fromRGB(150, 150, 170)
+    desc.TextSize = 12
+    desc.Font = Enum.Font.Gotham
+    desc.TextXAlignment = Enum.TextXAlignment.Left
+    desc.Parent = toggleFrame
+    
+    local toggleButton = Instance.new("TextButton")
+    toggleButton.Size = UDim2.new(0, 50, 0, 28)
+    toggleButton.Position = UDim2.new(1, -65, 0.5, -14)
+    toggleButton.BackgroundColor3 = Color3.fromRGB(60, 60, 75)
+    toggleButton.Text = ""
+    toggleButton.Parent = toggleFrame
+    
+    local toggleButtonCorner = Instance.new("UICorner")
+    toggleButtonCorner.CornerRadius = UDim.new(1, 0)
+    toggleButtonCorner.Parent = toggleButton
+    
+    local toggleCircle = Instance.new("Frame")
+    toggleCircle.Size = UDim2.new(0, 22, 0, 22)
+    toggleCircle.Position = UDim2.new(0, 3, 0.5, -11)
+    toggleCircle.BackgroundColor3 = Color3.fromRGB(200, 200, 210)
+    toggleCircle.BorderSizePixel = 0
+    toggleCircle.Parent = toggleButton
+    
+    local circleCorner = Instance.new("UICorner")
+    circleCorner.CornerRadius = UDim.new(1, 0)
+    circleCorner.Parent = toggleCircle
+    
+    local enabled = false
+    
+    toggleButton.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        callback(enabled)
+        
+        if enabled then
+            toggleButton.BackgroundColor3 = Color3.fromRGB(130, 70, 200)
+            toggleCircle:TweenPosition(UDim2.new(1, -25, 0.5, -11), "Out", "Quad", 0.2, true)
+        else
+            toggleButton.BackgroundColor3 = Color3.fromRGB(60, 60, 75)
+            toggleCircle:TweenPosition(UDim2.new(0, 3, 0.5, -11), "Out", "Quad", 0.2, true)
+        end
+    end)
+    
+    return toggleFrame
+end
 
 -- ========== SPEED SLIDER ==========
-MainSection:NewSlider("Speed", "Réglez votre vitesse de marche (16-200)", 200, 16, function(value)
-    speedValue = value
+local speedFrame = Instance.new("Frame")
+speedFrame.Size = UDim2.new(1, 0, 0, 70)
+speedFrame.Position = UDim2.new(0, 0, 0, 0)
+speedFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+speedFrame.BorderSizePixel = 0
+speedFrame.Parent = content
+
+local speedCorner = Instance.new("UICorner")
+speedCorner.CornerRadius = UDim.new(0, 10)
+speedCorner.Parent = speedFrame
+
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Size = UDim2.new(1, -30, 0, 25)
+speedLabel.Position = UDim2.new(0, 15, 0, 8)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Text = "Speed"
+speedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedLabel.TextSize = 16
+speedLabel.Font = Enum.Font.GothamBold
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.Parent = speedFrame
+
+local speedValue = Instance.new("TextLabel")
+speedValue.Size = UDim2.new(0, 40, 0, 25)
+speedValue.Position = UDim2.new(1, -55, 0, 8)
+speedValue.BackgroundTransparency = 1
+speedValue.Text = "16"
+speedValue.TextColor3 = Color3.fromRGB(130, 70, 200)
+speedValue.TextSize = 16
+speedValue.Font = Enum.Font.GothamBold
+speedValue.TextXAlignment = Enum.TextXAlignment.Right
+speedValue.Parent = speedFrame
+
+local sliderBar = Instance.new("Frame")
+sliderBar.Size = UDim2.new(1, -30, 0, 6)
+sliderBar.Position = UDim2.new(0, 15, 1, -20)
+sliderBar.BackgroundColor3 = Color3.fromRGB(60, 60, 75)
+sliderBar.BorderSizePixel = 0
+sliderBar.Parent = speedFrame
+
+local sliderCorner = Instance.new("UICorner")
+sliderCorner.CornerRadius = UDim.new(1, 0)
+sliderCorner.Parent = sliderBar
+
+local sliderFill = Instance.new("Frame")
+sliderFill.Size = UDim2.new(0, 0, 1, 0)
+sliderFill.BackgroundColor3 = Color3.fromRGB(130, 70, 200)
+sliderFill.BorderSizePixel = 0
+sliderFill.Parent = sliderBar
+
+local fillCorner = Instance.new("UICorner")
+fillCorner.CornerRadius = UDim.new(1, 0)
+fillCorner.Parent = sliderFill
+
+local sliderButton = Instance.new("TextButton")
+sliderButton.Size = UDim2.new(0, 18, 0, 18)
+sliderButton.Position = UDim2.new(0, -9, 0.5, -9)
+sliderButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+sliderButton.Text = ""
+sliderButton.Parent = sliderBar
+
+local buttonCorner2 = Instance.new("UICorner")
+buttonCorner2.CornerRadius = UDim.new(1, 0)
+buttonCorner2.Parent = sliderButton
+
+-- Logique du slider
+local dragging = false
+local function updateSlider(input)
+    local pos = math.clamp((input.Position.X - sliderBar.AbsolutePosition.X) / sliderBar.AbsoluteSize.X, 0, 1)
+    local value = math.floor(16 + (pos * 184)) -- 16 à 200
+    
+    sliderFill.Size = UDim2.new(pos, 0, 1, 0)
+    sliderButton.Position = UDim2.new(pos, -9, 0.5, -9)
+    speedValue.Text = tostring(value)
+    
     if humanoid then
         humanoid.WalkSpeed = value
     end
+end
+
+sliderButton.MouseButton1Down:Connect(function()
+    dragging = true
 end)
 
-MainSection:NewLabel("Vitesse par défaut: 16")
-
--- ========== FLY TOGGLE ==========
-MainSection:NewToggle("Fly", "Active/Désactive le mode vol", function(state)
-    flyEnabled = state
-    
-    if flyEnabled then
-        -- Activer le Fly
-        local bodyVelocity = Instance.new("BodyVelocity")
-        bodyVelocity.Name = "KayzoxFly"
-        bodyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
-        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
-        bodyVelocity.Parent = humanoidRootPart
-        
-        local bodyGyro = Instance.new("BodyGyro")
-        bodyGyro.Name = "KayzoxGyro"
-        bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
-        bodyGyro.P = 9e4
-        bodyGyro.CFrame = humanoidRootPart.CFrame
-        bodyGyro.Parent = humanoidRootPart
-        
-        flyConnection = game:GetService("RunService").RenderStepped:Connect(function()
-            if not flyEnabled then return end
-            
-            local camera = workspace.CurrentCamera
-            local moveDirection = Vector3.new(0, 0, 0)
-            local keys = game:GetService("UserInputService")
-            
-            -- Contrôles de vol
-            if keys:IsKeyDown(Enum.KeyCode.W) then
-                moveDirection = moveDirection + (camera.CFrame.LookVector)
-            end
-            if keys:IsKeyDown(Enum.KeyCode.S) then
-                moveDirection = moveDirection - (camera.CFrame.LookVector)
-            end
-            if keys:IsKeyDown(Enum.KeyCode.A) then
-                moveDirection = moveDirection - (camera.CFrame.RightVector)
-            end
-            if keys:IsKeyDown(Enum.KeyCode.D) then
-                moveDirection = moveDirection + (camera.CFrame.RightVector)
-            end
-            if keys:IsKeyDown(Enum.KeyCode.Space) then
-                moveDirection = moveDirection + Vector3.new(0, 1, 0)
-            end
-            if keys:IsKeyDown(Enum.KeyCode.LeftShift) then
-                moveDirection = moveDirection - Vector3.new(0, 1, 0)
-            end
-            
-            if moveDirection.Magnitude > 0 then
-                moveDirection = moveDirection.Unit
-            end
-            
-            bodyVelocity.Velocity = moveDirection * speedValue
-            bodyGyro.CFrame = camera.CFrame
-        end)
-        
-        print("✈️ Fly activé! Utilisez WASD + Space/Shift pour voler")
-    else
-        -- Désactiver le Fly
-        if flyConnection then
-            flyConnection:Disconnect()
-        end
-        
-        if humanoidRootPart:FindFirstChild("KayzoxFly") then
-            humanoidRootPart.KayzoxFly:Destroy()
-        end
-        if humanoidRootPart:FindFirstChild("KayzoxGyro") then
-            humanoidRootPart.KayzoxGyro:Destroy()
-        end
-        
-        print("🚶 Fly désactivé")
+game:GetService("UserInputService").InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
     end
 end)
 
--- ========== AUTO GRABBER ==========
-MainSection:NewToggle("Auto Grabber", "Récupère automatiquement les items Brainrot", function(state)
-    autoGrabberEnabled = state
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        updateSlider(input)
+    end
+end)
+
+sliderBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        updateSlider(input)
+    end
+end)
+
+-- ========== JUMP BOOST TOGGLE ==========
+createToggle("Jump Boost", "Augmente votre hauteur de saut", UDim2.new(0, 0, 0, 80), function(enabled)
+    jumpBoostEnabled = enabled
+    if humanoid then
+        if enabled then
+            humanoid.JumpPower = 100
+            print("🦘 Jump Boost activé!")
+        else
+            humanoid.JumpPower = 50
+            print("🚶 Jump Boost désactivé")
+        end
+    end
+end)
+
+-- ========== AUTO GRABBER TOGGLE ==========
+createToggle("Auto Grabber", "Récupère automatiquement les items", UDim2.new(0, 0, 0, 150), function(enabled)
+    autoGrabberEnabled = enabled
     
-    if autoGrabberEnabled then
+    if enabled then
         print("🤖 Auto Grabber activé!")
         
         autoGrabberConnection = game:GetService("RunService").Heartbeat:Connect(function()
             if not autoGrabberEnabled then return end
             
-            -- Recherche des items "Brainrot" ou autres collectibles dans le workspace
             for _, item in pairs(workspace:GetDescendants()) do
-                if item:IsA("BasePart") and item.Name:lower():find("brainrot") or 
-                   item:IsA("Model") and item.Name:lower():find("brainrot") or
-                   item:IsA("BasePart") and item:FindFirstChild("ProximityPrompt") then
-                    
-                    -- Téléportation vers l'item
-                    if item:IsA("BasePart") then
-                        humanoidRootPart.CFrame = item.CFrame
-                    elseif item:IsA("Model") and item.PrimaryPart then
-                        humanoidRootPart.CFrame = item.PrimaryPart.CFrame
-                    end
-                    
-                    -- Si l'item a un ProximityPrompt, l'activer
-                    local prompt = item:FindFirstChildOfClass("ProximityPrompt")
-                    if prompt then
-                        fireproximityprompt(prompt)
-                    end
-                    
+                if item:IsA("BasePart") and (item.Name:lower():find("brainrot") or item.Name:lower():find("coin") or item.Name:lower():find("collect")) then
+                    humanoidRootPart.CFrame = item.CFrame
                     wait(0.1)
+                end
+                
+                if item:FindFirstChildOfClass("ProximityPrompt") then
+                    local prompt = item:FindFirstChildOfClass("ProximityPrompt")
+                    fireproximityprompt(prompt)
                 end
             end
         end)
@@ -144,38 +380,63 @@ MainSection:NewToggle("Auto Grabber", "Récupère automatiquement les items Brai
     end
 end)
 
--- ========== INFOS ==========
-local InfoSection = MainTab:NewSection("Informations")
-InfoSection:NewLabel("Script créé pour KAYZOX HUB")
-InfoSection:NewLabel("Version: 1.0")
-
--- ========== BOUTON DE FERMETURE ==========
-MainSection:NewButton("Fermer l'interface", "Ferme le GUI", function()
-    game:GetService("CoreGui"):FindFirstChild("KAYZOX HUB"):Destroy()
+-- ========== BOUTON KH FONCTIONNALITÉ ==========
+khButton.MouseButton1Click:Connect(function()
+    guiVisible = not guiVisible
+    mainFrame.Visible = guiVisible
     
-    -- Nettoyage
-    if flyConnection then flyConnection:Disconnect() end
-    if autoGrabberConnection then autoGrabberConnection:Disconnect() end
-    if humanoidRootPart:FindFirstChild("KayzoxFly") then
-        humanoidRootPart.KayzoxFly:Destroy()
+    if guiVisible then
+        mainFrame:TweenSize(UDim2.new(0, 350, 0, 400), "Out", "Quad", 0.3, true)
     end
-    if humanoidRootPart:FindFirstChild("KayzoxGyro") then
-        humanoidRootPart.KayzoxGyro:Destroy()
-    end
-    
-    print("👋 KAYZOX HUB fermé")
 end)
 
--- Gestion de la réapparition du personnage
+-- Fermeture
+closeButton.MouseButton1Click:Connect(function()
+    guiVisible = false
+    mainFrame.Visible = false
+end)
+
+-- Rendre le GUI draggable
+local draggingGui = false
+local dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        draggingGui = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                draggingGui = false
+            end
+        end)
+    end
+end)
+
+header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if input == dragInput and draggingGui then
+        update(input)
+    end
+end)
+
+-- Gestion de la réapparition
 player.CharacterAdded:Connect(function(newCharacter)
     character = newCharacter
     humanoid = newCharacter:WaitForChild("Humanoid")
     humanoidRootPart = newCharacter:WaitForChild("HumanoidRootPart")
-    
-    -- Réappliquer la vitesse
-    wait(0.5)
-    humanoid.WalkSpeed = speedValue
 end)
 
-print("✅ KAYZOX HUB chargé avec succès!")
-print("📊 Fonctionnalités: Speed Slider, Fly, Auto Grabber")
+print("✅ KAYZOX HUB (KH) chargé avec succès!")
+print("🎮 Cliquez sur le bouton KH pour ouvrir l'interface")
